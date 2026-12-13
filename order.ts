@@ -1,124 +1,131 @@
 class Customer {
-    private name: string
-    private phone: string
-    
+  private name: string;
+  private phone: string;
 
-    constructor(name: string, phone: string) {
-        this.name = name
-        this.phone = phone
-    }
+  constructor(name: string, phone: string) {
+    this.name = name;
+    this.phone = phone;
+  }
 
-    getName(): string {
-        return this.name
-    }
+  getName(): string {
+    return this.name;
+  }
 }
 
-
 abstract class MenuItem {
-    private name: string;
-    private price: number;
+  private name: string;
+  private price: number;
 
-    constructor(name: string, price: number) {
-        this.name = name;
-        this.price = price;
-    }
+  constructor(name: string, price: number) {
+    this.name = name;
+    this.price = price;
+  }
 
-    getPrice(): number {
-        return this.price;
-    }
+  getPrice(): number {
+    return this.price;
+  }
 
-    describe(): string {
-        return `${this.name} costs ${this.price}`;
-    }
+  describe(): string {
+    return `${this.name} (${this.category()}) — ${this.price} FCFA`;
+  }
 
-    category(): string {
-        return "Menu Item";
-    }
+  protected abstract category(): string;
 }
 
 class Dish extends MenuItem {
-    private spicy: boolean;
+  private spicy: boolean;
 
-    constructor(name: string, price: number, spicy: boolean) {
-        super(name, price);
-        this.spicy = spicy;
-    }
+  constructor(name: string, price: number, spicy: boolean) {
+    super(name, price);
+    this.spicy = spicy;
+  }
 
-    category(): string {
-        return "Food";
-    }
-
-    describe(): string {
-        const spicyText = this.spicy ? "spicy" : "not spicy";
-        return `${super.describe()} and is ${spicyText}`;
-    }
-
+  protected override category(): string {
+    return this.spicy ? "spicy dish" : "dish";
+  }
 }
 
 class Drink extends MenuItem {
-    private volumeCl: number;
+  private volumeCl: number;
 
-    constructor(name: string, price: number, volumeCl: number) {
-        super(name, price);
-        this.volumeCl = volumeCl;
-    }
+  constructor(name: string, price: number, volumeCl: number) {
+    super(name, price);
+    this.volumeCl = volumeCl;
+  }
 
-    category(): string {
-        return "Drink";
-    }
-    
-    describe(): string {
-        return `${super.describe()} and has a volume of ${this.volumeCl} cl`;
-    }
-
-}
-
-class Order {
-    private customer: Customer;
-    private lines: OrderLine[] = [];
-    private OrderLines: OrderLine[] = [];
-
-    constructor(customer: Customer) {
-        this.customer = customer;
-    }
-
-    addLine(item: MenuItem, quantity: number): boolean {
-        if (quantity <= 0) {
-            return false;
-        }
-        this.OrderLines.push(new OrderLine(item, quantity));
-        return true;
-    }
-
-    lineCount(): number {
-        return this.OrderLines.length;
-    }
-
-    total(): number {
-        return this.OrderLines.reduce((sum, line) => sum + line.subtotal(), 0);
-    }
-
-    summary(): string {
-        return `Order Summary:\n${this.OrderLines.map(line => `- ${line.subtotal()}`).join('\n')}`;
-    }
-
+  protected override category(): string {
+    return `drink, ${this.volumeCl} cl`;
+  }
 }
 
 class OrderLine {
-    private item: MenuItem;
-    private quantity: number;
+  private item: MenuItem;
+  private quantity: number;
 
-    constructor(item: MenuItem, quantity: number) {
-        this.item = item;
-        this.quantity = quantity;
-    }
+  constructor(item: MenuItem, quantity: number) {
+    this.item = item;
+    this.quantity = quantity;
+  }
 
-    subtotal(): number {
-        return this.item.getPrice() * this.quantity;
-    }
+  getItem(): MenuItem {
+    return this.item;
+  }
 
+  getQuantity(): number {
+    return this.quantity;
+  }
+
+  changeQuantity(quantity: number): void {
+    this.quantity = quantity;
+  }
+
+  subtotal(): number {
+    return this.item.getPrice() * this.quantity;
+  }
 }
 
+class Order {
+  private customer: Customer;
+  private lines: OrderLine[] = [];
+
+  constructor(customer: Customer) {
+    this.customer = customer;
+  }
+
+  addLine(item: MenuItem, quantity: number): boolean {
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      return false;
+    }
+    this.lines.push(new OrderLine(item, quantity));
+    return true;
+  }
+
+  lineCount(): number {
+    return this.lines.length;
+  }
+
+  total(): number {
+    return this.lines.reduce((sum, line) => sum + line.subtotal(), 0);
+  }
+
+  summary(): string {
+    return `${this.customer.getName()}: ${this.lineCount()} lines, ${this.total()} FCFA`;
+  }
+
+  copyFrom(other: Order): void {
+    for (const line of other.lines) {
+      this.addLine(line.getItem(), line.getQuantity());
+    }
+  }
+
+  changeQuantity(index: number, quantity: number): boolean {
+    if (index < 0 || index >= this.lines.length || !Number.isInteger(quantity) || quantity < 1) {
+      return false;
+    }
+    this.lines[index].changeQuantity(quantity);
+    return true;
+  }
+}
 
 const awa = new Customer("Awa", "77 000 00 01");
 console.log(awa.getName());
@@ -131,3 +138,14 @@ console.log(thieb.describe());
 console.log(yassa.describe());
 console.log(bissap.describe());
 
+const order = new Order(awa);
+console.log(order.addLine(thieb, 2), order.addLine(bissap, 3), order.addLine(yassa, 0), order.addLine(yassa, 1.5));
+console.log(order.lineCount(), order.total());
+console.log(order.summary());
+
+const fatou = new Customer("Fatou", "77 000 00 02");
+const copy = new Order(fatou);
+copy.copyFrom(order);
+console.log(order.total(), copy.total());
+console.log(order.changeQuantity(0, 10), order.changeQuantity(5, 1));
+console.log(order.total(), copy.total());
